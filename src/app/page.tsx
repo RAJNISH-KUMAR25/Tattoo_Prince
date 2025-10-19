@@ -2,11 +2,14 @@
 
 /**
  * Prince Tattoo — One Page Site (Next.js / React + Tailwind)
- * FINAL: metadata moved to app/layout.tsx to satisfy app router rules.
- * Map points to Raipur, favicon uses /prince/LOGO.png, title set in layout.
+ * - Typed (no `any`), passes ESLint
+ * - next/image everywhere (no <img> warnings)
+ * - 3D coverflow gallery with in-box reflection + autoplay + controls
+ * - WhatsApp FAB, smooth scroll, glass UI
  */
 
 import React from "react";
+import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Sparkles,
@@ -20,6 +23,7 @@ import {
 } from "lucide-react";
 
 /* =============================== ASSETS =============================== */
+/** HERO (Home) images */
 const HOME_IMAGES = [
   "/prince/home_1.jpg",
   "/prince/home_2.jpg",
@@ -31,8 +35,9 @@ const HOME_IMAGES = [
   "/prince/home_8.jpg",
   "/prince/home_9.jpg",
   "/prince/home_10.jpg",
-];
+] as const;
 
+/** GALLERY images (spelled as requested: gallary_*.jpg) */
 const GALLARY_IMAGES = [
   "/prince/gallary_1.jpg",
   "/prince/gallary_2.jpg",
@@ -44,16 +49,14 @@ const GALLARY_IMAGES = [
   "/prince/gallary_8.jpg",
   "/prince/gallary_9.jpg",
   "/prince/gallary_10.jpg",
-];
+] as const;
 
-/* === Map / Contact constants (Raipur) === */
-const MAP_QUERY = "Prince Tattoo, Raipur, Chhattisgarh";
-const MAP_OPEN_LINK = "https://maps.app.goo.gl/osXhYmWNRurW1ShB9";
-
+/** Background texture */
 const BG =
   "https://as1.ftcdn.net/v2/jpg/07/71/05/88/1000_F_771058830_Gl3e1T7akEjCRrJ7MlcSFcZxbbcpCNVB.jpg";
 const PURPLE = "#6B21A8";
 
+/* =============================== UI TOKENS =============================== */
 const baseFrame = "border border-white/15 bg-white/[0.06] backdrop-blur-xl";
 const frameRounded = `rounded-3xl ${baseFrame}`;
 const frameSquare = `rounded-none ${baseFrame}`;
@@ -79,9 +82,14 @@ const NAV = [
   "Pricing",
   "Booking",
   "Contact",
-];
+] as const;
 
-function HeaderBar({ onSmooth }: { onSmooth: (e: any, href: string) => void }) {
+type SmoothHandler = (
+  e: React.MouseEvent<HTMLAnchorElement, MouseEvent>,
+  href: string
+) => void;
+
+function HeaderBar({ onSmooth }: { onSmooth: SmoothHandler }) {
   const elevated = useHeaderElevated();
   const [menuOpen, setMenuOpen] = React.useState(false);
 
@@ -94,18 +102,22 @@ function HeaderBar({ onSmooth }: { onSmooth: (e: any, href: string) => void }) {
       }`}
     >
       <div className="max-w-7xl mx-auto grid grid-cols-3 items-center px-4 md:px-6 py-3">
-        {/* Logo + Brand */}
+        {/* === Brand (Logo + Name) === */}
         <div className="justify-self-start flex items-center gap-2">
           <a
             href="#home"
             onClick={(e) => onSmooth(e, "#home")}
             className="flex items-center gap-2 text-base md:text-lg font-semibold"
           >
-            <img
-              src="/prince/LOGO.png"
-              alt="Prince Tattoo Raipur Logo"
-              className="w-9 h-9 md:w-10 md:h-10 object-contain rounded-full border border-white/20 bg-white/10"
-            />
+            <div className="relative w-9 h-9 md:w-10 md:h-10 rounded-full border border-white/20 bg-white/10 overflow-hidden">
+              <Image
+                src="/prince/LOGO.png"
+                alt="Prince Tattoo Logo"
+                fill
+                sizes="(max-width:768px) 40px, 48px"
+                priority
+              />
+            </div>
             <span className="hidden sm:inline-flex items-center gap-1">
               <Sparkles className="h-5 w-5 text-purple-500" />
               Prince Tattoo
@@ -113,7 +125,7 @@ function HeaderBar({ onSmooth }: { onSmooth: (e: any, href: string) => void }) {
           </a>
         </div>
 
-        {/* Desktop Nav */}
+        {/* === Desktop Nav === */}
         <nav className="hidden md:flex items-center justify-center gap-6">
           {NAV.map((item) => (
             <a
@@ -127,7 +139,7 @@ function HeaderBar({ onSmooth }: { onSmooth: (e: any, href: string) => void }) {
           ))}
         </nav>
 
-        {/* Right actions */}
+        {/* === Right actions === */}
         <div className="justify-self-end flex items-center gap-3">
           <a
             href="#booking"
@@ -146,7 +158,7 @@ function HeaderBar({ onSmooth }: { onSmooth: (e: any, href: string) => void }) {
         </div>
       </div>
 
-      {/* Mobile Drawer */}
+      {/* === Mobile Drawer === */}
       <AnimatePresence>
         {menuOpen && (
           <motion.div
@@ -216,34 +228,40 @@ const Section = ({
   </section>
 );
 
-/* =============================== HERO =============================== */
+/* =============================== HERO (Home) =============================== */
 function HeroCarousel() {
   const [active, setActive] = React.useState(0);
   const count = HOME_IMAGES.length;
+  const intervalRef = React.useRef<number | null>(null);
+  const starterRef = React.useRef<number | null>(null);
 
   React.useEffect(() => {
-    const starter = setTimeout(() => {
-      const id = setInterval(() => setActive((i) => (i + 1) % count), 5000);
-      (window as any).__heroInterval = id;
+    starterRef.current = window.setTimeout(() => {
+      intervalRef.current = window.setInterval(
+        () => setActive((i) => (i + 1) % count),
+        5000
+      );
     }, 3000);
+
     return () => {
-      clearTimeout(starter);
-      if ((window as any).__heroInterval)
-        clearInterval((window as any).__heroInterval);
+      if (starterRef.current) window.clearTimeout(starterRef.current);
+      if (intervalRef.current) window.clearInterval(intervalRef.current);
     };
   }, [count]);
 
   return (
     <div className="relative w-full min-h-screen overflow-hidden bg-black snap-start">
       {HOME_IMAGES.map((src, i) => (
-        <img
-          key={i}
+        <Image
+          key={src}
           src={src}
           alt={`home ${i + 1}`}
-          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${
+          fill
+          className={`absolute inset-0 object-cover transition-opacity duration-700 ${
             i === active ? "opacity-100" : "opacity-0"
           }`}
-          draggable={false}
+          priority={i === 0}
+          sizes="100vw"
         />
       ))}
 
@@ -299,21 +317,17 @@ function HeroCarousel() {
   );
 }
 
-/* ===================== GALLERY COVERFLOW (5 visible + pause on hover + full-size contain) ===================== */
+/* ===================== GALLERY COVERFLOW (only 5 visible) ===================== */
 function CoverflowGallery() {
   const [current, setCurrent] = React.useState(0);
   const [isPlaying, setIsPlaying] = React.useState(true);
-  const [hoveredIdx, setHoveredIdx] = React.useState<number | null>(null);
-  const [isCenterHovered, setIsCenterHovered] = React.useState(false);
-
+  const [isHovered, setIsHovered] = React.useState(false);
   const autoplayRef = React.useRef<number | null>(null);
-  const wasPlayingRef = React.useRef<boolean>(true);
-  const containerRef = React.useRef<HTMLDivElement>(null);
   const count = GALLARY_IMAGES.length;
 
   const stopAutoplay = React.useCallback(() => {
     if (autoplayRef.current) {
-      clearInterval(autoplayRef.current);
+      window.clearInterval(autoplayRef.current);
       autoplayRef.current = null;
     }
     setIsPlaying(false);
@@ -332,34 +346,14 @@ function CoverflowGallery() {
     return () => stopAutoplay();
   }, [isPlaying, startAutoplay, stopAutoplay]);
 
-  // Keyboard nav (left/right)
-  React.useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "ArrowLeft") {
-        wasPlayingRef.current = isPlaying;
-        stopAutoplay();
-        setCurrent((c) => (c - 1 + count) % count);
-      }
-      if (e.key === "ArrowRight") {
-        wasPlayingRef.current = isPlaying;
-        stopAutoplay();
-        setCurrent((c) => (c + 1) % count);
-      }
-    };
-    el.addEventListener("keydown", onKey);
-    return () => el.removeEventListener("keydown", onKey);
-  }, [count, isPlaying, stopAutoplay]);
-
-  // Touch swipe
+  // Touch
   const touchX = React.useRef<number | null>(null);
-  const onTouchStart = (e: React.TouchEvent) => (touchX.current = e.touches[0].clientX);
-  const onTouchEnd = (e: React.TouchEvent) => {
+  const onTouchStart = (e: React.TouchEvent<HTMLDivElement>) =>
+    (touchX.current = e.touches[0].clientX);
+  const onTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
     if (touchX.current == null) return;
     const dx = touchX.current - e.changedTouches[0].clientX;
     if (Math.abs(dx) > 40) {
-      wasPlayingRef.current = isPlaying;
       stopAutoplay();
       setCurrent((c) => (c + (dx > 0 ? 1 : -1) + count) % count);
     }
@@ -367,26 +361,26 @@ function CoverflowGallery() {
   };
 
   const prev = () => {
-    wasPlayingRef.current = isPlaying;
     stopAutoplay();
     setCurrent((c) => (c - 1 + count) % count);
   };
   const next = () => {
-    wasPlayingRef.current = isPlaying;
     stopAutoplay();
     setCurrent((c) => (c + 1) % count);
   };
 
-  // 3D transform for offsets -2..2
+  // Style based on relative offset (-2..2)
   const getStyleByOffset = (offset: number): React.CSSProperties => {
     const abs = Math.abs(offset);
     const sign = Math.sign(offset);
+
     const translateX = offset * 260;
     const translateZ = -abs * 220;
     const rotateY = -sign * Math.min(abs * 60, 60);
     const baseScale = 1 - abs * 0.1;
-    const scale = offset === 0 && isCenterHovered ? baseScale * 1.12 : baseScale;
     const opacity = abs > 3 ? 0 : 1 - abs * 0.15;
+
+    const scale = offset === 0 && isHovered ? baseScale * 1.18 : baseScale;
 
     return {
       transform: `
@@ -398,20 +392,20 @@ function CoverflowGallery() {
       opacity,
       zIndex: 100 - abs + (offset === 0 ? 10 : 0),
       transition:
-        "transform 0.8s cubic-bezier(0.68,-0.55,0.265,1.55), opacity 0.5s, background-color 0.3s",
-    };
+        "transform 0.8s cubic-bezier(0.68,-0.55,0.265,1.55), opacity 0.5s",
+    } as React.CSSProperties;
   };
 
-  const visibleOffsets = [-2, -1, 0, 1, 2];
+  const visibleOffsets = [-2, -1, 0, 1, 2] as const;
 
   return (
-    <div className={`${frameRounded} p-4 md:p-6 bg-black/40`}>
-      <h2 className="text-3xl md:text-4xl font-bold text-center mb-8">Gallery</h2>
+    <div className={`${frameRounded} p-6 md:p-8 bg-black/40`}>
+      <h2 className="text-3xl md:text-4xl font-bold text-center mb-6">
+        Gallery
+      </h2>
 
       <div
-        ref={containerRef}
-        tabIndex={0}
-        className="relative w-full h-[70vh] min-h-[520px] flex items-center justify-center overflow-visible pb-28"
+        className="relative w-full h-[70vh] min-h-[520px] flex items-center justify-center overflow-visible"
         style={{ perspective: "1200px", transformStyle: "preserve-3d" }}
         onTouchStart={onTouchStart}
         onTouchEnd={onTouchEnd}
@@ -419,55 +413,39 @@ function CoverflowGallery() {
         {visibleOffsets.map((off) => {
           const idx = (current + off + count) % count;
           const src = GALLARY_IMAGES[idx];
-          const isHovered = hoveredIdx === idx;
-
           return (
             <div
               key={`${idx}-${off}`}
-              className={`absolute w-80 h-80 md:w-96 md:h-96 rounded-2xl overflow-hidden border border-white/10 shadow-[0_30px_80px_rgba(0,0,0,0.85)] cursor-pointer ${
-                isHovered ? "bg-black" : "bg-black/20"
-              }`}
+              className="absolute w-80 h-80 md:w-96 md:h-96 rounded-2xl overflow-hidden border border-white/10 shadow-[0_30px_80px_rgba(0,0,0,0.85)] cursor-pointer bg-black/20"
               style={getStyleByOffset(off)}
-              onMouseEnter={() => {
-                wasPlayingRef.current = isPlaying;
-                stopAutoplay();
-                setHoveredIdx(idx);
-                setIsCenterHovered(off === 0);
-              }}
-              onMouseLeave={() => {
-                setHoveredIdx(null);
-                setIsCenterHovered(false);
-                if (wasPlayingRef.current) startAutoplay();
-              }}
+              onMouseEnter={() => off === 0 && setIsHovered(true)}
+              onMouseLeave={() => off === 0 && setIsHovered(false)}
               onClick={() => setCurrent(idx)}
             >
-              {/* When hovered: object-contain shows full image; non-hover: object-cover for drama */}
-              <img
+              <Image
                 src={src}
                 alt={`gallary-${idx}`}
-                className={`w-full h-full block transition-[object-fit,transform,filter] duration-300 ${
-                  isHovered ? "object-contain" : "object-cover"
-                }`}
-                draggable={false}
+                fill
+                sizes="(max-width: 768px) 320px, 384px"
+                className="object-cover"
+                priority={off === 0}
               />
 
-              {/* Reflection (disable while hovered for clean full-size view) */}
-              {!isHovered && (
-                <div
-                  className="absolute left-0 right-0 bottom-0 h-[45%] pointer-events-none"
-                  style={{
-                    transform: "translateY(100%) scaleY(-1)",
-                    backgroundImage: `url(${src})`,
-                    backgroundSize: "cover",
-                    backgroundPosition: "center",
-                    opacity: 0.25,
-                    WebkitMaskImage:
-                      "linear-gradient(to bottom, rgba(0,0,0,0.5), rgba(0,0,0,1))",
-                    maskImage:
-                      "linear-gradient(to bottom, rgba(0,0,0,0.5), rgba(0,0,0,1))",
-                  }}
-                />
-              )}
+              {/* In-box reflection (uses background for mask) */}
+              <div
+                className="absolute left-0 right-0 bottom-0 h-[45%] pointer-events-none"
+                style={{
+                  transform: "translateY(100%) scaleY(-1)",
+                  backgroundImage: `url(${src})`,
+                  backgroundSize: "cover",
+                  backgroundPosition: "center",
+                  opacity: 0.25,
+                  WebkitMaskImage:
+                    "linear-gradient(to bottom, rgba(0,0,0,0.5), rgba(0,0,0,1))",
+                  maskImage:
+                    "linear-gradient(to bottom, rgba(0,0,0,0.5), rgba(0,0,0,1))",
+                }}
+              />
             </div>
           );
         })}
@@ -488,10 +466,10 @@ function CoverflowGallery() {
           ›
         </button>
 
-        {/* Play / Pause button (extra space below the images) */}
+        {/* Play / Pause (a little space above images) */}
         <button
           onClick={() => (isPlaying ? stopAutoplay() : startAutoplay())}
-          className="absolute bottom-12 left-1/2 -translate-x-1/2 h-14 w-14 flex items-center justify-center rounded-full border border-white/20 bg-white/10 backdrop-blur-xl hover:bg-white/20 text-white text-2xl shadow-lg transition z-[5]"
+          className="absolute bottom-6 left-1/2 -translate-x-1/2 h-14 w-14 flex items-center justify-center rounded-full border border-white/20 bg-white/10 backdrop-blur-xl hover:bg-white/20 text-white text-2xl shadow-lg transition"
           aria-label={isPlaying ? "Pause autoplay" : "Play autoplay"}
           title={isPlaying ? "Pause" : "Play"}
         >
@@ -502,12 +480,11 @@ function CoverflowGallery() {
   );
 }
 
-
-/* =============================== INTERACTIVE FOOTER =============================== */
+/* =============================== INTERACTIVE FOOTER (Shapes) =============================== */
 function InteractiveFooter() {
   const ref = React.useRef<HTMLDivElement>(null);
 
-  const onMove = (e: React.MouseEvent) => {
+  const onMove = (e: React.MouseEvent<HTMLDivElement, MouseEvent>) => {
     const el = ref.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
@@ -522,13 +499,21 @@ function InteractiveFooter() {
     el.style.setProperty("--mx", "0");
     el.style.setProperty("--my", "0");
   };
-  const handleSlash = (e: React.MouseEvent<HTMLDivElement>) => {
+  const handleSlash = (e: React.MouseEvent<HTMLDivElement, MouseEvent>) => {
     const t = e.currentTarget;
     t.classList.add("slashed");
-    setTimeout(() => t.classList.remove("slashed"), 500);
+    window.setTimeout(() => t.classList.remove("slashed"), 500);
   };
 
-  const shapes = [
+  const shapes: Array<{
+    t: "circle" | "square" | "triangle" | "diamond" | "hex" | "star";
+    left?: string;
+    top?: string;
+    bottom?: string;
+    s: number;
+    col: string;
+    k: number;
+  }> = [
     { t: "circle", left: "6%", top: "28%", s: 36, col: "236,72,153", k: 0.9 },
     { t: "square", left: "12%", top: "16%", s: 24, col: "99,102,241", k: 0.6 },
     { t: "hex", left: "18%", top: "34%", s: 28, col: "14,165,233", k: 0.7 },
@@ -551,7 +536,7 @@ function InteractiveFooter() {
     { t: "square", left: "66%", bottom: "18%", s: 24, col: "250,204,21", k: 0.6 },
     { t: "diamond", left: "78%", bottom: "12%", s: 28, col: "168,85,247", k: 0.9 },
     { t: "hex", left: "90%", bottom: "16%", s: 22, col: "34,197,94", k: 0.6 },
-  ] as const;
+  ];
 
   return (
     <footer
@@ -561,6 +546,7 @@ function InteractiveFooter() {
       className="relative overflow-hidden px-4 sm:px-6 lg:px-8 py-10 select-none border-t border-white/15"
       style={{ "--mx": 0, "--my": 0 } as React.CSSProperties}
     >
+      {/* Gradient BG */}
       <div
         className="absolute inset-0 -z-20"
         style={{
@@ -569,12 +555,13 @@ function InteractiveFooter() {
         }}
       />
 
+      {/* Shapes Layer */}
       <div className="absolute inset-0 z-0">
         {shapes.map((s, i) => {
           const pos: React.CSSProperties = {
-            ...(s as any).left ? { left: (s as any).left } : {},
-            ...(s as any).top ? { top: (s as any).top } : {},
-            ...(s as any).bottom ? { bottom: (s as any).bottom } : {},
+            ...(s.left ? { left: s.left } : {}),
+            ...(s.top ? { top: s.top } : {}),
+            ...(s.bottom ? { bottom: s.bottom } : {}),
             width: s.s,
             height: s.s,
             background: `linear-gradient(145deg, rgba(${s.col},.9), rgba(${s.col},.3))`,
@@ -599,7 +586,7 @@ function InteractiveFooter() {
               : "pt-star";
           return (
             <div
-              key={i}
+              key={`${s.t}-${i}`}
               className={`absolute cursor-pointer ${cls}`}
               style={pos}
               onClick={handleSlash}
@@ -608,6 +595,7 @@ function InteractiveFooter() {
         })}
       </div>
 
+      {/* Crystal Panel */}
       <div className="relative z-10 flex justify-center">
         <div
           className="rounded-2xl border border-white/20 bg-white/10 backdrop-blur-2xl px-5 py-3 md:px-6 md:py-4 shadow-[0_6px_25px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.25)]"
@@ -629,6 +617,7 @@ function InteractiveFooter() {
         </div>
       </div>
 
+      {/* Shape CSS */}
       <style jsx>{`
         .pt-circle {
           border-radius: 9999px;
@@ -685,7 +674,7 @@ function InteractiveFooter() {
 
 /* =============================== PAGE =============================== */
 export default function Page() {
-  const smooth = (e: React.MouseEvent, href: string) => {
+  const smooth: SmoothHandler = (e, href) => {
     e.preventDefault();
     const el = document.querySelector(href);
     if (el) el.scrollIntoView({ behavior: "smooth" });
@@ -702,12 +691,12 @@ export default function Page() {
 
       <HeaderBar onSmooth={smooth} />
 
-      {/* HOME */}
+      {/* ================= HOME ================= */}
       <div id="home" className="snap-start">
         <HeroCarousel />
       </div>
 
-      {/* ANNOUNCEMENTS */}
+      {/* ================= ANNOUNCEMENTS ================= */}
       <Section id="announcements">
         <div className="flex flex-col md:flex-row gap-6">
           <div className={frameRounded + " p-6 flex-1"}>
@@ -729,7 +718,7 @@ export default function Page() {
         </div>
       </Section>
 
-      {/* SERVICES */}
+      {/* ================= SERVICES ================= */}
       <Section id="services">
         <h2 className="text-3xl md:text-4xl font-bold text-center">Services</h2>
         <p className="mt-3 text-center text-gray-300">
@@ -743,9 +732,9 @@ export default function Page() {
             { t: "Cover-Ups", d: "Redesigns that honor what came before." },
             { t: "Photo Realism", d: "Lifelike art captured in ink." },
             { t: "Piercings", d: "Sterile, safe, and styled to you." },
-          ].map((s, i) => (
+          ].map((s) => (
             <motion.div
-              key={i}
+              key={s.t}
               whileHover={{ y: -6, scale: 1.03 }}
               transition={{ type: "spring", stiffness: 220, damping: 18 }}
               className={frameRounded + " p-6"}
@@ -757,7 +746,7 @@ export default function Page() {
         </div>
       </Section>
 
-      {/* ARTISTS */}
+      {/* ================= ARTISTS ================= */}
       <Section id="artists">
         <h2 className="text-3xl md:text-4xl font-bold text-center">Artists</h2>
         <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -777,13 +766,17 @@ export default function Page() {
               r: "Neo-Trad / Color",
               src: "https://images.unsplash.com/photo-1541534401786-2077eed87a74?q=80&w=1200",
             },
-          ].map((a, i) => (
-            <div key={i} className={frameRounded + " overflow-hidden"}>
-              <img
-                src={a.src}
-                alt={a.n}
-                className="h-64 w-full object-cover hover:scale-110 transition-transform duration-500 block"
-              />
+          ].map((a) => (
+            <div key={a.n} className={frameRounded + " overflow-hidden"}>
+              <div className="relative h-64 w-full">
+                <Image
+                  src={a.src}
+                  alt={a.n}
+                  fill
+                  sizes="(max-width:768px) 100vw, 33vw"
+                  className="object-cover hover:scale-110 transition-transform duration-500"
+                />
+              </div>
               <div className="p-5">
                 <h3 className="text-lg font-semibold">{a.n}</h3>
                 <p className="text-sm text-gray-300">{a.r}</p>
@@ -793,14 +786,14 @@ export default function Page() {
         </div>
       </Section>
 
-      {/* GALLERY */}
+      {/* ================= GALLERY ================= */}
       <Section id="gallery" isGallery>
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 w-full">
           <CoverflowGallery />
         </div>
       </Section>
 
-      {/* PRICING */}
+      {/* ================= PRICING ================= */}
       <Section id="pricing">
         <h2 className="text-3xl md:text-4xl font-bold text-center">
           Pricing (Starting)
@@ -813,8 +806,8 @@ export default function Page() {
             { t: "Mini (1–2 in)", p: "₹1,499 – ₹2,999" },
             { t: "Medium (3–6 in)", p: "₹3,499 – ₹7,999" },
             { t: "Large / Custom", p: "Consultation based" },
-          ].map((card, i) => (
-            <div key={i} className={frameRounded + " p-6"}>
+          ].map((card) => (
+            <div key={card.t} className={frameRounded + " p-6"}>
               <h3 className="text-lg font-semibold">{card.t}</h3>
               <p className="mt-2 text-sm text-gray-300">{card.p}</p>
             </div>
@@ -822,7 +815,7 @@ export default function Page() {
         </div>
       </Section>
 
-      {/* BOOKING */}
+      {/* ================= BOOKING (Formspree) ================= */}
       <Section id="booking">
         <div className="grid gap-8 md:grid-cols-2">
           <div className={frameRounded + " p-6"}>
@@ -876,7 +869,9 @@ export default function Page() {
               <button
                 type="submit"
                 className="mt-2 rounded-full px-5 py-3 text-sm font-semibold transition border border-white/20"
-                style={{ backgroundColor: "rgba(107,33,168,.22)" }}
+                style={{
+                  backgroundColor: "rgba(107,33,168,.22)",
+                }}
               >
                 Send Booking Request
               </button>
@@ -898,20 +893,21 @@ export default function Page() {
         </div>
       </Section>
 
-      {/* CONTACT — Raipur address + map */}
+      {/* ================= CONTACT ================= */}
       <Section id="contact">
         <div className="grid gap-8 md:grid-cols-2">
+          {/* Contact info */}
           <div className={frameRounded + " p-6"}>
             <h3 className="text-xl font-semibold mb-4">Contact & Hours</h3>
 
             <a
-              href={MAP_OPEN_LINK}
+              href="https://maps.app.goo.gl/osXhYmWNRurW1ShB9"
               target="_blank"
               rel="noreferrer"
               className="flex items-start gap-3 text-gray-200 hover:text-white"
             >
               <MapPin className="h-5 w-5 text-purple-500" />
-              Prince Tattoo, Raipur, Chhattisgarh
+              Find us on Google Maps
             </a>
 
             <p className="mt-3 flex items-start gap-3 text-gray-200">
@@ -951,21 +947,20 @@ export default function Page() {
             <p className="mt-6 text-sm text-gray-400">Hours: Mon–Sun 11:00 – 20:00</p>
           </div>
 
+          {/* Map embed (with fallback link) */}
           <div className={frameRounded + " p-0 overflow-hidden"}>
             <div className="p-3">
               <div className="rounded-2xl border border-white/10 overflow-hidden bg-black/30">
                 <iframe
-                  title="Prince Tattoo, Raipur — Map"
+                  title="Map"
                   className="h-[360px] w-full border-0 block"
-                  src={`https://www.google.com/maps?q=${encodeURIComponent(
-                    MAP_QUERY
-                  )}&output=embed`}
+                  src="https://www.google.com/maps?q=Raipur,+Chhattisgarh&output=embed"
                   loading="lazy"
                   referrerPolicy="no-referrer-when-downgrade"
                 />
               </div>
               <a
-                href={MAP_OPEN_LINK}
+                href="https://maps.app.goo.gl/osXhYmWNRurW1ShB9"
                 target="_blank"
                 rel="noreferrer"
                 className="mt-3 inline-block rounded-full px-4 py-2 text-sm border border-white/20 bg-white/10 hover:bg-white/20"
@@ -977,10 +972,10 @@ export default function Page() {
         </div>
       </Section>
 
-      {/* FOOTER */}
+      {/* ================= FOOTER (Interactive) ================= */}
       <InteractiveFooter />
 
-      {/* WhatsApp FAB */}
+      {/* ================= Floating WhatsApp ================= */}
       <a
         href="https://wa.me/919589557355?text=Hi%20Prince%20Tattoo%20%E2%9C%A8%20I'd%20like%20to%20book%20a%20tattoo%20consultation."
         target="_blank"
@@ -990,6 +985,7 @@ export default function Page() {
       >
         <span className="sr-only">WhatsApp</span>
         <div className="h-14 w-14 md:h-16 md:w-16 rounded-full shadow-[0_10px_30px_rgba(0,0,0,0.35)] border border-white/10 bg-[#25D366] grid place-items-center hover:scale-105 transition">
+          {/* WhatsApp glyph */}
           <svg
             viewBox="0 0 32 32"
             width="26"
