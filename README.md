@@ -42,4 +42,4 @@ New-Item -ItemType Directory -Path .\public\prince -Force
 npm run dev
 
 
- ngrok http 3000
+ngrok http 3000
